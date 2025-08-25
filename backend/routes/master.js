@@ -149,11 +149,11 @@ router.get("/profile", async (req, res) => {
 router.get("/departments/list", requireHRorAdmin, async (req, res) => {
   try {
     const departmentsResult = await query(
-      "SELECT DISTINCT department FROM master_employees WHERE department IS NOT NULL ORDER BY department"
+      "SELECT name FROM departments ORDER BY name"
     );
 
     res.json({
-      departments: departmentsResult.rows.map((row) => row.department),
+      departments: departmentsResult.rows.map((row) => row.name),
     });
   } catch (error) {
     console.error("Get departments error:", error);

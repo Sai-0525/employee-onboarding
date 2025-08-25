@@ -77,12 +77,7 @@ const Login = () => {
             Available Login Types:
           </h3>
           <div className="space-y-2">
-            <div className="flex items-center text-sm text-gray-600">
-              <ShieldCheckIcon className="h-4 w-4 text-blue-500 mr-2" />
-              <span>
-                <strong>Admin:</strong> Full system access & HR management
-              </span>
-            </div>
+
             <div className="flex items-center text-sm text-gray-600">
               <UserGroupIcon className="h-4 w-4 text-green-500 mr-2" />
               <span>

@@ -2,6 +2,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import api from "../services/api";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { Pie } from "react-chartjs-2";
+import {
+  UserGroupIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  HomeIcon,
+  CalendarDaysIcon,
+} from "@heroicons/react/24/outline";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -138,43 +145,79 @@ const HRAttendanceDashboard = () => {
       </div>
 
       {/* Today's Stats with Pie Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">
-            Today's Attendance Overview
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">
-                {todayStats.present}
-              </div>
-              <div className="text-sm text-gray-600">Present</div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+        <div className="lg:col-span-2 bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 p-8">
+          <div className="flex items-center mb-6">
+            <div className="bg-blue-100 p-3 rounded-lg mr-4">
+              <UserGroupIcon className="h-6 w-6 text-blue-600" />
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">
-                {todayStats.absent}
+            <h2 className="text-xl font-bold text-gray-900">
+              Today's Attendance Overview
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="bg-green-100 p-2 rounded-lg">
+                  <CheckCircleIcon className="h-5 w-5 text-green-600" />
+                </div>
+                <div className="text-3xl font-bold text-green-600">
+                  {todayStats.present}
+                </div>
               </div>
-              <div className="text-sm text-gray-600">Absent</div>
+              <div className="text-sm font-medium text-gray-700">Present</div>
+              <div className="text-xs text-gray-500 mt-1">Active employees</div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {todayStats.wfh}
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="bg-red-100 p-2 rounded-lg">
+                  <XCircleIcon className="h-5 w-5 text-red-600" />
+                </div>
+                <div className="text-3xl font-bold text-red-600">
+                  {todayStats.absent}
+                </div>
               </div>
-              <div className="text-sm text-gray-600">WFH</div>
+              <div className="text-sm font-medium text-gray-700">Absent</div>
+              <div className="text-xs text-gray-500 mt-1">Not checked in</div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">
-                {todayStats.leave}
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="bg-blue-100 p-2 rounded-lg">
+                  <HomeIcon className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="text-3xl font-bold text-blue-600">
+                  {todayStats.wfh}
+                </div>
               </div>
-              <div className="text-sm text-gray-600">Leave</div>
+              <div className="text-sm font-medium text-gray-700">Work from Home</div>
+              <div className="text-xs text-gray-500 mt-1">Remote workers</div>
+            </div>
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="bg-yellow-100 p-2 rounded-lg">
+                  <CalendarDaysIcon className="h-5 w-5 text-yellow-600" />
+                </div>
+                <div className="text-3xl font-bold text-yellow-600">
+                  {todayStats.leave}
+                </div>
+              </div>
+              <div className="text-sm font-medium text-gray-700">On Leave</div>
+              <div className="text-xs text-gray-500 mt-1">Approved leaves</div>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
-            Today's Distribution
-          </h3>
-          <div className="h-48">
+        <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 p-8">
+          <div className="flex items-center mb-6">
+            <div className="bg-purple-100 p-3 rounded-lg mr-4">
+              <svg className="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-gray-900">
+              Today's Distribution
+            </h3>
+          </div>
+          <div className="bg-white rounded-lg p-4 h-56 flex items-center justify-center">
             <Pie data={pieChartData} options={pieChartOptions} />
           </div>
         </div>

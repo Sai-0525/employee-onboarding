@@ -268,7 +268,7 @@ router.get("/all", authenticate, authorize(["hr"]), async (req, res) => {
         a.marked_at,
         u.name as employee_name,
         u.email as employee_email,
-        u.department,
+        
         u.employee_type
       FROM attendance a
       JOIN users u ON a.user_id = u.id
@@ -283,11 +283,12 @@ router.get("/all", authenticate, authorize(["hr"]), async (req, res) => {
       queryParams.push(employeeId);
     }
 
-    if (department) {
-      paramCount++;
-      queryText += ` AND u.department = $${paramCount}`;
-      queryParams.push(department);
-    }
+    // Department filtering removed as department column doesn't exist
+    // if (department) {
+    //   paramCount++;
+    //   queryText += ` AND u.department = $${paramCount}`;
+    //   queryParams.push(department);
+    // }
 
     if (startDate && endDate) {
       paramCount++;
@@ -446,7 +447,6 @@ router.get("/export", authenticate, authorize(["hr"]), async (req, res) => {
       SELECT 
         u.name as employee_name,
         u.email as employee_email,
-        u.department,
         u.employee_type,
         a.date,
         a.status,
@@ -465,11 +465,12 @@ router.get("/export", authenticate, authorize(["hr"]), async (req, res) => {
       queryParams.push(employeeId);
     }
 
-    if (department) {
-      paramCount++;
-      queryText += ` AND u.department = $${paramCount}`;
-      queryParams.push(department);
-    }
+    // Department filtering removed as department column doesn't exist
+    // if (department) {
+    //   paramCount++;
+    //   queryText += ` AND u.department = $${paramCount}`;
+    //   queryParams.push(department);
+    // }
 
     if (startDate && endDate) {
       paramCount++;

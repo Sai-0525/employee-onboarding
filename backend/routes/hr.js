@@ -313,7 +313,7 @@ router.get("/managers", async (req, res) => {
   try {
     // Get managers from master_employees table (these are the predefined managers)
     const result = await query(`
-      SELECT u.id, u.name, u.email, u.role, u.employee_type, u.department
+      SELECT u.id, u.name, u.email, u.role, u.employee_type
       FROM users u
       JOIN master_employees me ON u.id = me.user_id
       WHERE u.name IN ('Pradeep', 'Vamshi', 'Vinod', 'Rakesh')
@@ -336,7 +336,7 @@ router.get("/employees/:id", async (req, res) => {
     const { id } = req.params;
 
     const result = await query(
-      `SELECT u.id, u.name, u.email, u.employee_type, u.department, u.status, u.created_at,
+      `SELECT u.id, u.name, u.email, u.employee_type, u.status, u.created_at,
               u.manager_id, m.name as manager_name,
               ed.*
        FROM users u
@@ -1066,7 +1066,7 @@ router.get("/employees/:id/onboarding-status", async (req, res) => {
     const { id } = req.params;
 
     const result = await query(
-      `SELECT u.id, u.name, u.email, u.form_submitted, u.onboarded, u.status, u.employee_type, u.department,
+      `SELECT u.id, u.name, u.email, u.form_submitted, u.onboarded, u.status, u.employee_type,
                ed.id as form_id, ed.created_at as form_created_at, ed.updated_at as form_updated_at
         FROM users u
         LEFT JOIN employee_details ed ON u.id = ed.user_id
@@ -1110,9 +1110,9 @@ router.get("/employee-forms", async (req, res) => {
     const offset = (pageNum - 1) * limitNum;
 
     let queryText = `
-      SELECT DISTINCT u.id, u.name, u.email, u.employee_type, u.department, u.created_at,
+      SELECT DISTINCT u.id, u.name, u.email, u.employee_type, u.created_at,
              ed.id as form_id, ed.created_at as form_created_at, ed.updated_at as form_updated_at,
-             COALESCE(ed.status, 'pending') as form_status,
+             'submitted' as form_status,
              COALESCE(doc_counts.document_count, 0) as document_count
       FROM users u
       INNER JOIN employee_details ed ON u.id = ed.user_id
@@ -1193,7 +1193,7 @@ router.get("/employee-forms/:id", async (req, res) => {
 
     // Try to find form by form_id first, then by user_id
     let formResult = await query(
-      `SELECT ed.*, u.name, u.email, u.employee_type, u.department
+      `SELECT ed.*, u.name, u.email, u.employee_type
        FROM employee_details ed
        JOIN users u ON ed.user_id = u.id
        WHERE ed.id = $1`,
@@ -1203,7 +1203,7 @@ router.get("/employee-forms/:id", async (req, res) => {
     // If not found by form_id, try by user_id
     if (formResult.rows.length === 0) {
       formResult = await query(
-        `SELECT ed.*, u.name, u.email, u.employee_type, u.department
+        `SELECT ed.*, u.name, u.email, u.employee_type
          FROM employee_details ed
          JOIN users u ON ed.user_id = u.id
          WHERE u.id = $1`,
@@ -1579,7 +1579,7 @@ router.post("/employees/:id/add-to-master", async (req, res) => {
 router.get("/onboarded-employees", async (req, res) => {
   try {
     const result = await query(`
-      SELECT u.id, u.name, u.email, u.employee_type, u.department, 
+      SELECT u.id, u.name, u.email, u.employee_type, 
              u.manager_id, u.join_date, u.created_at,
              m.name as manager_name
       FROM users u
@@ -1608,11 +1608,11 @@ router.get("/onboarded-employees", async (req, res) => {
 router.get("/departments", async (req, res) => {
   try {
     const result = await query(
-      "SELECT DISTINCT department FROM users WHERE role = 'employee' AND department IS NOT NULL ORDER BY department"
+      "SELECT name FROM departments ORDER BY name"
     );
 
     res.json({
-      departments: result.rows.map((row) => row.department),
+      departments: result.rows.map((row) => row.name),
     });
   } catch (error) {
     console.error("Get departments error:", error);
@@ -1721,6 +1721,114 @@ router.patch("/employee-forms/:id/status", async (req, res) => {
   }
 });
 
+// Approve and onboard employee
+router.post("/employee-forms/:id/approve-onboard", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { employeeId, managerId, companyEmail } = req.body;
+
+    console.log("🔍 HR Debug - Approving and onboarding employee:", {
+      formId: id,
+      employeeId,
+      managerId,
+      companyEmail,
+    });
+
+    if (!employeeId || !managerId) {
+      return res.status(400).json({ 
+        error: "Employee ID and Manager ID are required" 
+      });
+    }
+
+    // Check if form exists
+    const formResult = await query(
+      "SELECT * FROM employee_details WHERE id = $1",
+      [id]
+    );
+
+    if (formResult.rows.length === 0) {
+      return res.status(404).json({ error: "Form not found" });
+    }
+
+    const form = formResult.rows[0];
+
+    // Check if employee ID already exists in master_employees
+    const existingEmployee = await query(
+      "SELECT id FROM master_employees WHERE employee_id = $1",
+      [employeeId]
+    );
+
+    if (existingEmployee.rows.length > 0) {
+      return res.status(400).json({ 
+        error: "Employee ID already exists in master employees table" 
+      });
+    }
+
+    // Start transaction
+    await query("BEGIN");
+
+    try {
+      // Update form status to approved
+      await query(
+        `UPDATE employee_details 
+         SET status = 'approved', 
+             updated_at = CURRENT_TIMESTAMP,
+             approved_at = CURRENT_TIMESTAMP,
+             approved_by = $1
+         WHERE id = $2`,
+        [req.user.id, id]
+      );
+
+      // Update user status
+      if (form.user_id) {
+        await query(
+          "UPDATE users SET hr_approved = true, onboarded = true WHERE id = $1",
+          [form.user_id]
+        );
+      }
+
+      // Insert into master_employees table
+      const masterEmployeeResult = await query(
+        `INSERT INTO master_employees (
+          employee_id, name, email, personal_email, department, 
+          employee_type, manager_id, join_date, status, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        RETURNING *`,
+        [
+          employeeId,
+          form.name,
+          companyEmail || form.email,
+          form.email,
+          form.department,
+          form.employee_type || 'fulltime',
+          managerId,
+        ]
+      );
+
+      // Commit transaction
+      await query("COMMIT");
+
+      console.log("✅ Employee approved and onboarded successfully:", masterEmployeeResult.rows[0]);
+
+      res.json({
+        message: "Employee approved and onboarded successfully",
+        employee: masterEmployeeResult.rows[0],
+        form: { id, status: 'approved' }
+      });
+    } catch (transactionError) {
+      // Rollback transaction
+      await query("ROLLBACK");
+      throw transactionError;
+    }
+  } catch (error) {
+    console.error("❌ Approve and onboard error:", error);
+    res.status(500).json({ 
+      error: "Failed to approve and onboard employee",
+      details: error.message 
+    });
+  }
+});
+
 // Get HR dashboard statistics
 router.get("/statistics", async (req, res) => {
   try {
@@ -1767,7 +1875,7 @@ router.put("/employees/:id/update", async (req, res) => {
 
     // Check if employee exists
     const employeeResult = await query(
-      `SELECT u.id, u.name, u.email, u.employee_type, u.department, u.onboarded
+      `SELECT u.id, u.name, u.email, u.employee_type, u.onboarded
        FROM users u
        WHERE u.id = $1 AND u.role = 'employee'`,
       [id]
