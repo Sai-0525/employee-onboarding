@@ -8,7 +8,6 @@ import {
   ClockIcon,
   UserPlusIcon,
   TrashIcon,
-  ClipboardDocumentListIcon,
 } from "@heroicons/react/24/outline";
 
 // Feature configuration
@@ -62,8 +61,7 @@ const HRDashboard = () => {
     name: "",
     email: "",
     employeeType: "intern",
-    department: "IT", // Add default department
-    managerId: "",
+    department: "SAP", // Add default department
   });
 
   const fetchDashboardData = useCallback(async () => {
@@ -134,13 +132,24 @@ const HRDashboard = () => {
         name: "",
         email: "",
         employeeType: "intern",
-        department: "IT", // Add default department
+        department: "SAP", // Add default department
         managerId: "",
       });
-      setSuccessMessage(
-        `Employee welcome mail sent successfully to ${createFormData.email}! Employee has been created and onboarded. They will appear in the "Onboarded Employees" section for manager assignment.`
-      );
-      setTimeout(() => setSuccessMessage(""), 5000); // Clear message after 5 seconds
+      
+      // Check email status and show appropriate message
+      if (response.data.emailStatus === 'sent') {
+        setSuccessMessage(
+          `Employee welcome mail sent successfully to ${createFormData.email}! Employee has been created and onboarded. They will appear in the "Onboarded Employees" section for manager assignment.`
+        );
+      } else {
+        setErrorMessage(
+          `Employee created successfully, but failed to send welcome email to ${createFormData.email}. Error: ${response.data.emailError || 'Unknown email error'}. Please check email configuration or resend manually.`
+        );
+      }
+      setTimeout(() => {
+        setSuccessMessage("");
+        setErrorMessage("");
+      }, 8000); // Clear message after 8 seconds
     } catch (err) {
       setSuccessMessage(""); // Clear any previous success message
       // Check if it's a duplicate email error and provide helpful message
@@ -226,7 +235,7 @@ const HRDashboard = () => {
       name: "",
       email: "",
       employeeType: "intern",
-      department: "IT", // Add default department
+      department: "SAP", // Add default department
       managerId: "",
     });
   };
@@ -517,10 +526,6 @@ const HRDashboard = () => {
             </p>
           </div>
           <div className="flex space-x-3">
-            <a href="/hr/forms" className="btn-secondary flex items-center">
-              <ClipboardDocumentListIcon className="h-5 w-5 mr-2" />
-              Manage Forms
-            </a>
             <button
               onClick={() => setShowCreateForm(true)}
               className="btn-primary flex items-center"
@@ -634,30 +639,10 @@ const HRDashboard = () => {
                       })
                     }
                   >
-                    <option value="IT">IT</option>
-                    <option value="HR">HR</option>
-                    <option value="Finance">Finance</option>
-                    <option value="Operations">Operations</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Manager (Optional)</label>
-                  <select
-                    className="input-field"
-                    value={createFormData.managerId}
-                    onChange={(e) =>
-                      setCreateFormData({
-                        ...createFormData,
-                        managerId: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="">No Manager</option>
-                    {managers.map((manager) => (
-                      <option key={manager.id} value={manager.id}>
-                        {manager.name}
-                      </option>
-                    ))}
+                    <option value="SAP">SAP</option>
+                        <option value="Data">Data</option>
+                        <option value="Integration">Integration</option>
+                        <option value="Production Development">Production Development</option>
                   </select>
                 </div>
                 <div className="flex gap-3">
@@ -730,7 +715,7 @@ const HRDashboard = () => {
         <div className="bg-white shadow rounded-lg p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <ClipboardDocumentListIcon className="h-8 w-8 text-blue-600" />
+              <UsersIcon className="h-8 w-8 text-blue-600" />
             </div>
             <div className="ml-5 w-0 flex-1">
               <dl>
@@ -889,7 +874,7 @@ const HRDashboard = () => {
               </table>
             ) : (
               <div className="px-6 py-8 text-center text-gray-500">
-                <ClipboardDocumentListIcon className="mx-auto h-12 w-12 text-gray-400" />
+                <UsersIcon className="mx-auto h-12 w-12 text-gray-400" />
                 <h3 className="mt-2 text-sm font-medium text-gray-900">
                   No forms submitted
                 </h3>
@@ -1625,11 +1610,10 @@ const HRDashboard = () => {
                       }
                       className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                     >
-                      <option value="IT">IT</option>
-                      <option value="HR">HR</option>
-                      <option value="Finance">Finance</option>
-                      <option value="Marketing">Marketing</option>
-                      <option value="Sales">Sales</option>
+                      <option value="SAP">SAP</option>
+                          <option value="Data">Data</option>
+                          <option value="Integration">Integration</option>
+                          <option value="Production Development">Production Development</option>
                     </select>
                   </div>
                 </div>
@@ -1813,12 +1797,10 @@ const HRDashboard = () => {
                     id="department"
                   >
                     <option value="">Select Department</option>
-                    <option value="IT">IT</option>
-                    <option value="HR">HR</option>
-                    <option value="Finance">Finance</option>
-                    <option value="Marketing">Marketing</option>
-                    <option value="Sales">Sales</option>
-                    <option value="Operations">Operations</option>
+                    <option value="SAP">SAP</option>
+                          <option value="Data">Data</option>
+                          <option value="Integration">Integration</option>
+                          <option value="Production Development">Production Development</option>
                   </select>
                 </div>
 

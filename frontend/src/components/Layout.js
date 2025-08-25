@@ -223,9 +223,16 @@ const Layout = () => {
             }`}
           >
             <div className="flex h-16 items-center justify-between px-4">
-              <h1 className="text-xl font-semibold text-white">
-                HR Management System
-              </h1>
+              <div className="flex items-center">
+                <img 
+                  src="/download.jpg" 
+                  alt="NXZEN Logo" 
+                  className="h-8 w-8 mr-3"
+                />
+                <h1 className="text-xl font-semibold text-white">
+                  Employee Portal
+                </h1>
+              </div>
               <button
                 onClick={() => setSidebarOpen(false)}
                 className="text-gray-300 hover:text-white"
@@ -304,6 +311,11 @@ const Layout = () => {
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex flex-col flex-grow bg-gray-800 pt-5 pb-4 overflow-y-auto">
           <div className="flex items-center flex-shrink-0 px-4">
+            <img 
+              src="/download.jpg" 
+              alt="NXZEN Logo" 
+              className="h-8 w-8 mr-3"
+            />
             <h1 className="text-xl font-semibold text-white">
               Employee Portal
             </h1>
