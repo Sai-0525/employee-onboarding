@@ -1721,6 +1721,114 @@ router.patch("/employee-forms/:id/status", async (req, res) => {
   }
 });
 
+// Approve and onboard employee
+router.post("/employee-forms/:id/approve-onboard", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { employeeId, managerId, companyEmail } = req.body;
+
+    console.log("🔍 HR Debug - Approving and onboarding employee:", {
+      formId: id,
+      employeeId,
+      managerId,
+      companyEmail,
+    });
+
+    if (!employeeId || !managerId) {
+      return res.status(400).json({ 
+        error: "Employee ID and Manager ID are required" 
+      });
+    }
+
+    // Check if form exists
+    const formResult = await query(
+      "SELECT * FROM employee_details WHERE id = $1",
+      [id]
+    );
+
+    if (formResult.rows.length === 0) {
+      return res.status(404).json({ error: "Form not found" });
+    }
+
+    const form = formResult.rows[0];
+
+    // Check if employee ID already exists in master_employees
+    const existingEmployee = await query(
+      "SELECT id FROM master_employees WHERE employee_id = $1",
+      [employeeId]
+    );
+
+    if (existingEmployee.rows.length > 0) {
+      return res.status(400).json({ 
+        error: "Employee ID already exists in master employees table" 
+      });
+    }
+
+    // Start transaction
+    await query("BEGIN");
+
+    try {
+      // Update form status to approved
+      await query(
+        `UPDATE employee_details 
+         SET status = 'approved', 
+             updated_at = CURRENT_TIMESTAMP,
+             approved_at = CURRENT_TIMESTAMP,
+             approved_by = $1
+         WHERE id = $2`,
+        [req.user.id, id]
+      );
+
+      // Update user status
+      if (form.user_id) {
+        await query(
+          "UPDATE users SET hr_approved = true, onboarded = true WHERE id = $1",
+          [form.user_id]
+        );
+      }
+
+      // Insert into master_employees table
+      const masterEmployeeResult = await query(
+        `INSERT INTO master_employees (
+          employee_id, name, email, personal_email, department, 
+          employee_type, manager_id, join_date, status, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        RETURNING *`,
+        [
+          employeeId,
+          form.name,
+          companyEmail || form.email,
+          form.email,
+          form.department,
+          form.employee_type || 'fulltime',
+          managerId,
+        ]
+      );
+
+      // Commit transaction
+      await query("COMMIT");
+
+      console.log("✅ Employee approved and onboarded successfully:", masterEmployeeResult.rows[0]);
+
+      res.json({
+        message: "Employee approved and onboarded successfully",
+        employee: masterEmployeeResult.rows[0],
+        form: { id, status: 'approved' }
+      });
+    } catch (transactionError) {
+      // Rollback transaction
+      await query("ROLLBACK");
+      throw transactionError;
+    }
+  } catch (error) {
+    console.error("❌ Approve and onboard error:", error);
+    res.status(500).json({ 
+      error: "Failed to approve and onboard employee",
+      details: error.message 
+    });
+  }
+});
+
 // Get HR dashboard statistics
 router.get("/statistics", async (req, res) => {
   try {

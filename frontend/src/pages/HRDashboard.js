@@ -57,6 +57,13 @@ const HRDashboard = () => {
   const [showEmployeeEditModal, setShowEmployeeEditModal] = useState(false);
   const [selectedForm, setSelectedForm] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [formToApprove, setFormToApprove] = useState(null);
+  const [approvalData, setApprovalData] = useState({
+    employeeId: '',
+    managerId: '',
+    companyEmail: ''
+  });
 
   const [createFormData, setCreateFormData] = useState({
     name: "",
@@ -307,6 +314,49 @@ const HRDashboard = () => {
       console.error("❌ HRDashboard Debug - Status change error:", error);
       setErrorMessage("Failed to update form status: " + error.message);
       setTimeout(() => setErrorMessage(""), 5000);
+    }
+  };
+
+  const handleApproveAndOnboard = async () => {
+    try {
+      if (!formToApprove || !approvalData.employeeId || !approvalData.managerId) {
+        setErrorMessage('Please fill in all required fields');
+        setTimeout(() => setErrorMessage(''), 5000);
+        return;
+      }
+
+      // Call backend API to approve and onboard the employee
+      const response = await api.post(`/hr/employee-forms/${formToApprove.form_id || formToApprove.id}/approve-onboard`, {
+        employeeId: approvalData.employeeId,
+        managerId: approvalData.managerId,
+        companyEmail: approvalData.companyEmail || generateCompanyEmail(formToApprove.email)
+      });
+
+      console.log('✅ Employee approved and onboarded:', response.data);
+
+      // Update the form status in local state
+      setEmployeeForms(
+        employeeForms.map((f) =>
+          f.form_id === (formToApprove.form_id || formToApprove.id) || f.id === (formToApprove.form_id || formToApprove.id)
+            ? { ...f, form_status: 'approved' }
+            : f
+        )
+      );
+
+      // Close modal and reset state
+      setShowApprovalModal(false);
+      setFormToApprove(null);
+      setApprovalData({ employeeId: '', managerId: '', companyEmail: '' });
+
+      setSuccessMessage('Employee approved and onboarded successfully!');
+      setTimeout(() => setSuccessMessage(''), 5000);
+
+      // Refresh dashboard data
+      fetchDashboardData();
+    } catch (error) {
+      console.error('❌ Approval and onboarding error:', error);
+      setErrorMessage('Failed to approve and onboard employee: ' + (error.response?.data?.error || error.message));
+      setTimeout(() => setErrorMessage(''), 5000);
     }
   };
 
@@ -838,32 +888,21 @@ const HRDashboard = () => {
                         >
                           👁️ View
                         </button>
-                        <button
-                          onClick={() => editForm(form.form_id || form.id)}
-                          className="text-orange-600 hover:text-orange-900 bg-orange-100 hover:bg-orange-200 px-2 py-1 rounded text-xs font-medium"
-                          title="Edit Form"
-                        >
-                          ✏️ Edit
-                        </button>
-                        <button
-                          onClick={() => deleteForm(form.form_id || form.id)}
-                          className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 px-2 py-1 rounded text-xs font-medium"
-                          title="Delete Form"
-                        >
-                          🗑️ Delete
-                        </button>
                         {(!form.form_status ||
                           form.form_status === "pending") && (
                           <>
                             <button
-                              onClick={() =>
-                                handleStatusChange(
-                                  form.form_id || form.id,
-                                  "approved"
-                                )
-                              }
+                              onClick={() => {
+                                setFormToApprove(form);
+                                setApprovalData({
+                                  employeeId: '',
+                                  managerId: '',
+                                  companyEmail: form.email ? form.email.replace('@', '@company.') : ''
+                                });
+                                setShowApprovalModal(true);
+                              }}
                               className="text-green-600 hover:text-green-900 bg-green-100 hover:bg-green-200 px-2 py-1 rounded text-xs font-medium"
-                              title="Approve Form"
+                              title="Approve & Onboard Employee"
                             >
                               ✅ Approve
                             </button>
@@ -881,6 +920,20 @@ const HRDashboard = () => {
                             </button>
                           </>
                         )}
+                        <button
+                          onClick={() => editForm(form.form_id || form.id)}
+                          className="text-orange-600 hover:text-orange-900 bg-orange-100 hover:bg-orange-200 px-2 py-1 rounded text-xs font-medium"
+                          title="Edit Form"
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          onClick={() => deleteForm(form.form_id || form.id)}
+                          className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 px-2 py-1 rounded text-xs font-medium"
+                          title="Delete Form"
+                        >
+                          🗑️ Delete
+                        </button>
                         {form.form_status === "approved" && (
                           <span className="text-green-600 text-xs font-medium">
                             ✅ Approved
@@ -1270,20 +1323,20 @@ const HRDashboard = () => {
                   <label className="text-sm font-medium text-blue-700">
                     Name
                   </label>
-                  <p className="text-blue-900">{selectedForm.employee.name}</p>
+                  <p className="text-blue-900">{selectedForm.name || 'N/A'}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-blue-700">
                     Email
                   </label>
-                  <p className="text-blue-900">{selectedForm.employee.email}</p>
+                  <p className="text-blue-900">{selectedForm.email || 'N/A'}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-blue-700">
                     Type
                   </label>
                   <p className="text-blue-900">
-                    {selectedForm.employee.employeeType}
+                    {selectedForm.employee_type || 'N/A'}
                   </p>
                 </div>
                 <div>
@@ -1291,7 +1344,7 @@ const HRDashboard = () => {
                     Department
                   </label>
                   <p className="text-blue-900">
-                    {selectedForm.employee.department}
+                    {selectedForm.department || 'N/A'}
                   </p>
                 </div>
                 <div>
@@ -1299,7 +1352,7 @@ const HRDashboard = () => {
                     Status
                   </label>
                   <p className="text-blue-900">
-                    {selectedForm.employee.status}
+                    {selectedForm.status || selectedForm.form_status || 'Pending'}
                   </p>
                 </div>
                 <div>
@@ -1307,7 +1360,7 @@ const HRDashboard = () => {
                     Submitted
                   </label>
                   <p className="text-blue-900">
-                    {new Date(selectedForm.createdAt).toLocaleString()}
+                    {selectedForm.created_at ? new Date(selectedForm.created_at).toLocaleString() : 'N/A'}
                   </p>
                 </div>
               </div>
@@ -1891,6 +1944,108 @@ const HRDashboard = () => {
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   Update Employee
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Approval Modal */}
+      {showApprovalModal && formToApprove && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-3">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-medium text-gray-900">
+                  Approve & Onboard Employee
+                </h3>
+                <button
+                  onClick={() => {
+                    setShowApprovalModal(false);
+                    setFormToApprove(null);
+                    setApprovalData({ employeeId: '', managerId: '', companyEmail: '' });
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  ✕
+                </button>
+              </div>
+              
+              <div className="mb-4 p-3 bg-blue-50 rounded">
+                <p className="text-sm text-blue-800">
+                  <strong>Employee:</strong> {formToApprove.name}
+                </p>
+                <p className="text-sm text-blue-800">
+                  <strong>Email:</strong> {formToApprove.email}
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Employee ID *
+                  </label>
+                  <input
+                    type="text"
+                    value={approvalData.employeeId}
+                    onChange={(e) => setApprovalData(prev => ({ ...prev, employeeId: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter employee ID"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Manager *
+                  </label>
+                  <select
+                    value={approvalData.managerId}
+                    onChange={(e) => setApprovalData(prev => ({ ...prev, managerId: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="">Select Manager</option>
+                    {managers.map((manager) => (
+                      <option key={manager.id} value={manager.id}>
+                        {manager.name} ({manager.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Company Email
+                  </label>
+                  <input
+                    type="email"
+                    value={approvalData.companyEmail}
+                    onChange={(e) => setApprovalData(prev => ({ ...prev, companyEmail: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="employee@company.com"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  onClick={() => {
+                    setShowApprovalModal(false);
+                    setFormToApprove(null);
+                    setApprovalData({ employeeId: '', managerId: '', companyEmail: '' });
+                  }}
+                  className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleApproveAndOnboard}
+                  disabled={!approvalData.employeeId || !approvalData.managerId}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  Approve & Onboard
                 </button>
               </div>
             </div>
