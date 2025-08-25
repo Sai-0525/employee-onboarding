@@ -1608,11 +1608,11 @@ router.get("/onboarded-employees", async (req, res) => {
 router.get("/departments", async (req, res) => {
   try {
     const result = await query(
-      "SELECT DISTINCT department FROM users WHERE role = 'employee' AND department IS NOT NULL ORDER BY department"
+      "SELECT name FROM departments ORDER BY name"
     );
 
     res.json({
-      departments: result.rows.map((row) => row.department),
+      departments: result.rows.map((row) => row.name),
     });
   } catch (error) {
     console.error("Get departments error:", error);

@@ -37,6 +37,7 @@ const HRDashboard = () => {
   const [employees, setEmployees] = useState([]);
   const [managers, setManagers] = useState([]);
   const [employeeForms, setEmployeeForms] = useState([]);
+  const [departments, setDepartments] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -61,8 +62,29 @@ const HRDashboard = () => {
     name: "",
     email: "",
     employeeType: "intern",
-    department: "SAP", // Add default department
+    department: "", // Will be set when departments are loaded
   });
+
+  // Update default department when departments are loaded
+  useEffect(() => {
+    if (departments.length > 0 && !createFormData.department) {
+      setCreateFormData(prev => ({
+        ...prev,
+        department: departments[0]
+      }));
+    }
+  }, [departments, createFormData.department]);
+
+  const fetchDepartments = useCallback(async () => {
+    try {
+      const response = await api.get("/hr/departments");
+      setDepartments(response.data.departments || []);
+    } catch (err) {
+      console.error("Failed to fetch departments:", err);
+      // Fallback to default departments if API fails
+      setDepartments(["SAP", "Data", "Integration", "Production Development"]);
+    }
+  }, []);
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -112,8 +134,9 @@ const HRDashboard = () => {
     // Only fetch data when user is fully loaded and authenticated
     if (!authLoading && user) {
       fetchDashboardData();
+      fetchDepartments();
     }
-  }, [authLoading, user, fetchDashboardData]);
+  }, [authLoading, user, fetchDashboardData, fetchDepartments]);
 
   // Refetch data when filters change
   useEffect(() => {
@@ -639,10 +662,11 @@ const HRDashboard = () => {
                       })
                     }
                   >
-                    <option value="SAP">SAP</option>
-                        <option value="Data">Data</option>
-                        <option value="Integration">Integration</option>
-                        <option value="Production Development">Production Development</option>
+                    {departments.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="flex gap-3">
@@ -1610,10 +1634,11 @@ const HRDashboard = () => {
                       }
                       className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                     >
-                      <option value="SAP">SAP</option>
-                          <option value="Data">Data</option>
-                          <option value="Integration">Integration</option>
-                          <option value="Production Development">Production Development</option>
+                      {departments.map((dept) => (
+                        <option key={dept} value={dept}>
+                          {dept}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -1797,10 +1822,11 @@ const HRDashboard = () => {
                     id="department"
                   >
                     <option value="">Select Department</option>
-                    <option value="SAP">SAP</option>
-                          <option value="Data">Data</option>
-                          <option value="Integration">Integration</option>
-                          <option value="Production Development">Production Development</option>
+                    {departments.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
